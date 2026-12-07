@@ -176,6 +176,7 @@ class BurglishConverter {
         }
 
         checkbox.removeAttribute("onclick");
+        checkbox.setAttribute("aria-label", checkbox.nextSibling.textContent.trim());
         const key = checkbox.id.replace(/^chktestarea/, "");
         const callback = key === "NW" ? "NM" : "undefined";
         this.#listen(checkbox, "click", () => {
@@ -192,6 +193,7 @@ class BurglishConverter {
         }
 
         select.removeAttribute("onchange");
+        select.setAttribute("aria-label", "Output font");
         this.#listen(select, "change", () => hV(select.value));
     }
 
