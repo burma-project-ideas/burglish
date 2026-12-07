@@ -16,6 +16,7 @@ import {
     N2,
     dismissSuggestions,
     hasSuggestions,
+    refreshSuggestionsFromText,
     restoreDocumentKeypress
 } from "../js/burglish-engine.js";
 
@@ -75,18 +76,74 @@ class BurglishConverter {
         }
 
         ["onfocus", "onblur", "onmouseover", "onmouseup", "onkeyup", "onkeydown"].forEach(name => textArea.removeAttribute(name));
+        let keyboardEdit = false;
         this.#listen(textArea, "focus", () => onFocus(textArea));
-        this.#listen(textArea, "blur", () => Ki(textArea));
+        this.#listen(textArea, "blur", () => {
+            keyboardEdit = false;
+            Ki(textArea);
+        });
         this.#listen(textArea, "mouseover", () => NE(textArea));
         this.#listen(textArea, "mouseup", event => QF(event));
-        this.#listen(textArea, "keyup", event => QF(event));
-        this.#listen(textArea, "input", () => this.#normalizeTallAa(textArea));
-        this.#listen(textArea, "keyup", () => this.#normalizeTallAa(textArea));
+        this.#listen(textArea, "keyup", event => {
+            keyboardEdit = false;
+            QF(event);
+            this.#normalizeTallAa(textArea);
+        });
         this.#listen(textArea, "keydown", event => {
+            keyboardEdit = false;
+            if (event.isComposing || event.keyCode === 229) {
+                return;
+            }
+
+            keyboardEdit = event.key.length === 1 || ["Backspace", "Delete", "Enter"].includes(event.key);
             if (this.#handleKey(event) === false) {
                 event.preventDefault();
+                keyboardEdit = false;
             }
         });
+        this.#listen(textArea, "beforeinput", event => {
+            if (keyboardEdit || event.isComposing || !event.cancelable) {
+                return;
+            }
+
+            const key = this.#keyFromInput(event);
+            if (key && this.#handleKey(key) === false) {
+                event.preventDefault();
+                this.#normalizeTallAa(textArea);
+            } else {
+                keyboardEdit = Boolean(key);
+            }
+        });
+        this.#listen(textArea, "input", event => {
+            if (!event.isComposing) {
+                this.#normalizeTallAa(textArea);
+                if (!keyboardEdit && ["insertText", "insertReplacementText", "deleteContentBackward"].includes(event.inputType)) {
+                    refreshSuggestionsFromText(textArea);
+                } else if (["insertFromPaste", "insertFromDrop", "deleteByCut", "historyUndo", "historyRedo"].includes(event.inputType)) {
+                    dismissSuggestions(textArea);
+                }
+            }
+            keyboardEdit = false;
+        });
+        this.#listen(textArea, "compositionend", () => {
+            this.#normalizeTallAa(textArea);
+            refreshSuggestionsFromText(textArea);
+        });
+    }
+
+    #keyFromInput(event) {
+        const key = event.data;
+        if (event.inputType === "insertText" && key?.length === 1) {
+            const keyCode = { " ": 32, ";": 186, ",": 188, ".": 190, "`": 192 }[key]
+                ?? (/^[a-z0-9]$/i.test(key) ? key.toUpperCase().charCodeAt(0) : 0);
+            return { target: event.target, key, keyCode };
+        }
+        if (event.inputType === "deleteContentBackward") {
+            return { target: event.target, key: "Backspace", keyCode: 8 };
+        }
+        if (event.inputType === "insertLineBreak" || event.inputType === "insertParagraph") {
+            return { target: event.target, key: "Enter", keyCode: 13 };
+        }
     }
 
     #handleKey(event) {
@@ -120,7 +177,7 @@ class BurglishConverter {
     }
 
     #selectNumericSuggestionWithShift(event) {
-        const digitMatch = event.code.match(/^Digit([0-9])$/);
+        const digitMatch = event.code?.match(/^Digit([0-9])$/);
         if (!digitMatch || !event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) {
             return false;
         }
