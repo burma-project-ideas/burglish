@@ -22,7 +22,7 @@
         <div class="editor-heading">
             <div>
                 <p class="section-label">Live converter</p>
-                <h2 id="editor-title">Start typing in English</h2>
+                <h2 id="editor-title">Type or paste Myanmar text</h2>
             </div>
             <span class="status"><span></span> Runs in your browser</span>
         </div>
@@ -42,6 +42,7 @@
             <span><kbd>Enter</kbd> accept</span>
             <span><kbd>F8</kbd> typewriter</span>
         </div>
+        <MyWord ReadEditorText="ReadEditorTextAsync" OpenEditorText="OpenEditorTextAsync" />
     </section>
 
     <section class="how-it-works" aria-labelledby="how-title">
@@ -79,6 +80,9 @@
     private ElementReference _host;
     private ElementReference _textArea;
     private HomeInterop? _interop;
+    private ValueTask<string> ReadEditorTextAsync() => _interop?.GetUnicodeTextAsync() ?? ValueTask.FromResult(string.Empty);
+
+    private ValueTask OpenEditorTextAsync(string text) => _interop?.SetUnicodeTextAsync(text) ?? ValueTask.CompletedTask;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

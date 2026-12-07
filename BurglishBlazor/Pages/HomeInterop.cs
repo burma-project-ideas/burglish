@@ -11,6 +11,13 @@ internal sealed class HomeInterop(IJSRuntime js) : IAsyncDisposable
 
     private IJSObjectReference? _module;
 
+    public async ValueTask<string> GetUnicodeTextAsync() =>
+        _module is null ? string.Empty : await _module.InvokeAsync<string>("getUnicodeText");
+
+    public ValueTask SetUnicodeTextAsync(string text) => _module is null
+        ? ValueTask.CompletedTask
+        : _module.InvokeVoidAsync("setUnicodeText", text);
+
     public async ValueTask InitializeAsync(ElementReference host, ElementReference textArea)
     {
         _module = await js.InvokeAsync<IJSObjectReference>("import", ModulePath);

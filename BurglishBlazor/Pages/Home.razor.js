@@ -15,6 +15,7 @@ import {
     Qp,
     N2,
     dismissSuggestions,
+    editorTextAsUnicode,
     hasSuggestions,
     refreshSuggestionsFromText,
     restoreDocumentKeypress
@@ -227,6 +228,21 @@ class BurglishConverter {
         textArea.setSelectionRange(selectionStart, selectionEnd);
     }
 
+    getUnicodeText() {
+        return editorTextAsUnicode(this.#host.querySelector("textarea[burglish]"));
+    }
+
+    setUnicodeText(text) {
+        const editor = this.#host.querySelector("textarea[burglish]");
+        const font = this.#host.querySelector("#Nk");
+        font.value = "Myanmar3";
+        hV(font.value);
+        dismissSuggestions(editor);
+        editor.value = text;
+        editor.setSelectionRange(0, 0);
+        editor.focus();
+    }
+
     #bindCheckbox(checkbox) {
         if (!this.#claim(checkbox)) {
             return;
@@ -346,4 +362,12 @@ export function initialize(host, textArea) {
 export function dispose() {
     converter?.dispose();
     converter = undefined;
+}
+
+export function getUnicodeText() {
+    return converter?.getUnicodeText() ?? "";
+}
+
+export function setUnicodeText(text) {
+    converter?.setUnicodeText(text);
 }

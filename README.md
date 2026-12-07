@@ -18,6 +18,16 @@ Keyboard shortcuts:
 
 The conversion engine is bundled locally, so typing works without calling the original website.
 
+## myWord segmentation
+
+Use the main typing editor as the input for myWord. For pasted Unicode text, choose **Myanmar3** in the editor's output font menu. Opening a UTF-8 `.txt` file loads it into the same editor and selects Myanmar3 automatically. myWord converts the editor text to Unicode when needed.
+
+Below the editor, choose **Syllables**, **Words**, or **Phrases** and pick a delimiter. Select **Segment text** to process the editor text. Phrase mode finds word boundaries first. Select **Text already has spaces between words** to group an already segmented input directly. Copy the result or download it as a text file.
+
+Segmentation runs locally in a web worker. The word and phrase modes load their model assets on first use. These modes use the pretrained myWord dictionaries. Corpus training and custom model building are available in the [upstream myWord CLI](https://github.com/ye-kyaw-thu/myWord/tree/cae7aa9d38c6283356dc2afc599c62416e8107d1).
+
+To regenerate the bundled assets, check out that upstream revision and run `python scripts/build-myword-models.py <path-to-myWord>`.
+
 ## Verify
 
 ```powershell

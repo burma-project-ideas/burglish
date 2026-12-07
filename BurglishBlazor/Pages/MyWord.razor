@@ -1,0 +1,193 @@
+@using System.Text
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<section class="myword" id="myword" aria-labelledby="myword-title">
+    <header>
+        <h3 id="myword-title">myWord segmentation</h3>
+        <p>For pasted Unicode text, select Myanmar3 in Output font.</p>
+    </header>
+
+    <form @onsubmit="SegmentAsync" @onsubmit:preventDefault>
+        <fieldset disabled="@IsBusy">
+            <legend class="visually-hidden">Segmentation settings</legend>
+            <div class="settings">
+                <label for="myword-mode">Split into</label>
+                <select id="myword-mode" @bind="_mode" @bind:after="ResetResult">
+                    <option value="syllable">Syllables</option>
+                    <option value="word">Words</option>
+                    <option value="phrase">Phrases</option>
+                </select>
+
+                <label for="myword-delimiter">Delimiter</label>
+                <select id="myword-delimiter" @bind="_delimiter" @bind:after="ResetResult">
+                    <option value=" ">Space</option>
+                    <option value="|">Pipe (|)</option>
+                    <option value="custom">Custom</option>
+                </select>
+
+                @if (_delimiter == "custom")
+                {
+                    <label for="myword-custom-delimiter">Custom delimiter</label>
+                    <input id="myword-custom-delimiter" type="text" @bind="_customDelimiter" @bind:after="ResetResult" />
+                }
+            </div>
+            @if (_mode == "phrase")
+            {
+                <label class="phrase-option">
+                    <input type="checkbox" @bind="_alreadySegmented" @bind:after="ResetResult" />
+                    Text already has spaces between words
+                </label>
+            }
+
+            <div class="toolbar">
+                <button type="submit" class="primary">Segment text</button>
+                <div class="file-picker">
+                    <label for="myword-file">Open a text file</label>
+                    <InputFile id="myword-file" accept=".txt,text/plain" OnChange="ReadFileAsync" />
+                </div>
+            </div>
+
+            @if (_output.Length > 0)
+            {
+                <div class="result">
+                    <label for="myword-output">Segmented text</label>
+                    <textarea id="myword-output" lang="my" spellcheck="false" readonly value="@_output"></textarea>
+                    <div class="actions">
+                        <button type="button" @onclick="CopyAsync">Copy</button>
+                        <button type="button" @onclick="DownloadAsync">Download .txt</button>
+                    </div>
+                </div>
+            }
+        </fieldset>
+        <p class="message" role="status">@(_pendingMessage ?? _status)</p>
+        @if (_error is not null)
+        {
+            <p class="error" role="alert">@_error</p>
+        }
+    </form>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Func<ValueTask<string>> ReadEditorText { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<string, ValueTask> OpenEditorText { get; set; } = default!;
+
+    private const int MaxInputBytes = 1024 * 1024;
+    private string _mode = "word";
+    private string _delimiter = " ";
+    private string _customDelimiter = "";
+    private string _output = "";
+    private string? _status;
+    private string? _error;
+    private bool _alreadySegmented;
+    private string? _pendingMessage;
+    private bool IsBusy => _pendingMessage is not null;
+    private IJSObjectReference? _module;
+
+    private void ResetResult()
+    {
+        _output = "";
+        _status = null;
+        _error = null;
+    }
+
+    private async Task ReadFileAsync(InputFileChangeEventArgs args)
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        if (args.File.Size > MaxInputBytes)
+        {
+            _error = "Choose a text file of 1 MB or less.";
+            return;
+        }
+
+        _pendingMessage = "Opening text file…";
+        try
+        {
+            using var reader = new StreamReader(args.File.OpenReadStream(MaxInputBytes), new UTF8Encoding(false, true));
+            await OpenEditorText(await reader.ReadToEndAsync());
+            ResetResult();
+        }
+        catch (Exception exception) when (exception is IOException or DecoderFallbackException)
+        {
+            _error = "The file could not be read as text. Choose a UTF-8 text file.";
+        }
+        finally
+        {
+            _pendingMessage = null;
+        }
+    }
+
+    private async Task SegmentAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        ResetResult();
+        var delimiter = _delimiter == "custom" ? _customDelimiter : _delimiter;
+        if (delimiter.Length == 0)
+        {
+            _error = "Enter a custom delimiter.";
+            return;
+        }
+
+        _pendingMessage = "Segmenting text…";
+        try
+        {
+            var input = await ReadEditorText();
+            if (string.IsNullOrWhiteSpace(input))
+            {
+                _error = "Enter Myanmar text or open a text file first.";
+                return;
+            }
+
+            if (Encoding.UTF8.GetByteCount(input) > MaxInputBytes)
+            {
+                _error = "Enter 1 MB of text or less.";
+                return;
+            }
+
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Pages/MyWord.razor.js");
+            _output = await _module.InvokeAsync<string>("segment", new { text = input, mode = _mode, delimiter, alreadySegmented = _alreadySegmented });
+            _status = "Segmentation complete.";
+        }
+        catch (JSException)
+        {
+            _error = "myWord could not segment this text. Check that the page is fully loaded and try again.";
+        }
+        finally
+        {
+            _pendingMessage = null;
+        }
+    }
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await _module!.InvokeVoidAsync("copy", _output);
+            _status = "Copied to clipboard.";
+            _error = null;
+        }
+        catch (JSException)
+        {
+            _error = "Clipboard unavailable. You can select and copy the result manually.";
+        }
+    }
+
+    private async Task DownloadAsync() => await _module!.InvokeVoidAsync("download", _output, $"myword-{_mode}.txt");
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("dispose");
+            await _module.DisposeAsync();
+        }
+    }
+}
