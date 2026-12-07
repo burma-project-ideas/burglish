@@ -293,6 +293,12 @@ footer {
     background: #1d3529;
 }
 
+.converter-host ::deep .character-board-handle {
+    cursor: move;
+    touch-action: none;
+    user-select: none;
+}
+
 .converter-host ::deep #Na {
     display: flex;
     flex-wrap: wrap;

@@ -31,6 +31,7 @@ class BurglishConverter {
         this.#host = host;
         gZ({ id: textArea.id, N_: true, self: true, KY: false, hq: true, rows: 10, Qe: 1, hc: 0 });
         restoreDocumentKeypress();
+        this.#bindCharacterBoard();
         this.#bindTree();
 
         this.#observer = new MutationObserver(() => this.#bindTree());
@@ -234,6 +235,41 @@ class BurglishConverter {
         const match = inlineHandler.match(/^Os\('(.*)'\);$/);
         const value = match?.[1] ?? character.textContent.replace(/[\-\s]+/g, "");
         this.#listen(character, "click", () => Os(value));
+    }
+
+    #bindCharacterBoard() {
+        const board = this.#host.querySelector("#hQ");
+        const handle = board.firstElementChild;
+        board.classList.remove("dragme");
+        handle.classList.add("character-board-handle");
+        let x = 0;
+        let y = 0;
+        let drag;
+
+        this.#listen(handle, "pointerdown", event => {
+            if (!event.isPrimary || event.button !== 0) {
+                return;
+            }
+            handle.setPointerCapture(event.pointerId);
+            const bounds = board.getBoundingClientRect();
+            drag = {
+                x: event.clientX - x,
+                y: event.clientY - y,
+                minX: x - bounds.left,
+                maxX: x + document.documentElement.clientWidth - bounds.right,
+                minY: y - bounds.top,
+                maxY: y + window.innerHeight - handle.getBoundingClientRect().bottom
+            };
+        });
+        this.#listen(handle, "pointermove", event => {
+            if (!drag || !handle.hasPointerCapture(event.pointerId)) {
+                return;
+            }
+            x = Math.max(drag.minX, Math.min(drag.maxX, event.clientX - drag.x));
+            y = Math.max(drag.minY, Math.min(drag.maxY, event.clientY - drag.y));
+            board.style.translate = `${x}px ${y}px`;
+        });
+        this.#listen(handle, "lostpointercapture", () => { drag = undefined; });
     }
 
     dispose() {
