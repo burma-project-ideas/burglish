@@ -34,6 +34,15 @@ To regenerate the bundled assets, check out that upstream revision and run `pyth
 dotnet build .\BurglishBlazor.sln
 ```
 
+Run the Blazor, JavaScript, and model-generation unit tests from the repository root. The JavaScript suite uses Node 24.15 or later in the Node 24 series. The model-generation suite uses Python 3.10 or later.
+
+```powershell
+dotnet test .\BurglishBlazor.sln
+npm ci --prefix tests/js
+npm test --prefix tests/js
+python -B -m unittest discover -s tests/python -v
+```
+
 ## Deploy to Vercel
 
 The repository includes `vercel.json` and a build script for Vercel's Linux build image. Set the Vercel Framework Preset to **Other** and keep the project Root Directory at the repository root. Git deployments will then install the SDK pinned in `global.json`, publish the app, and serve `dist/wwwroot` with a fallback to `index.html` for client-side routes.

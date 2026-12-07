@@ -4,6 +4,10 @@ VisualStudioVersion = 16.0.0.0
 MinimumVisualStudioVersion = 16.0.0.0
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BurglishBlazor", "BurglishBlazor\BurglishBlazor.csproj", "{9B0A219E-01A9-43F5-A705-04F9234F3E3D}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BurglishBlazor.Tests", "tests\BurglishBlazor.Tests\BurglishBlazor.Tests.csproj", "{EDB84803-6F5A-4136-9EEA-424A3CCEAF94}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -26,9 +30,24 @@ Global
 		{9B0A219E-01A9-43F5-A705-04F9234F3E3D}.Release|x64.Build.0 = Release|Any CPU
 		{9B0A219E-01A9-43F5-A705-04F9234F3E3D}.Release|x86.ActiveCfg = Release|Any CPU
 		{9B0A219E-01A9-43F5-A705-04F9234F3E3D}.Release|x86.Build.0 = Release|Any CPU
+		{EDB84803-6F5A-4136-9EEA-424A3CCEAF94}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EDB84803-6F5A-4136-9EEA-424A3CCEAF94}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EDB84803-6F5A-4136-9EEA-424A3CCEAF94}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{EDB84803-6F5A-4136-9EEA-424A3CCEAF94}.Debug|x64.Build.0 = Debug|Any CPU
+		{EDB84803-6F5A-4136-9EEA-424A3CCEAF94}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{EDB84803-6F5A-4136-9EEA-424A3CCEAF94}.Debug|x86.Build.0 = Debug|Any CPU
+		{EDB84803-6F5A-4136-9EEA-424A3CCEAF94}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EDB84803-6F5A-4136-9EEA-424A3CCEAF94}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EDB84803-6F5A-4136-9EEA-424A3CCEAF94}.Release|x64.ActiveCfg = Release|Any CPU
+		{EDB84803-6F5A-4136-9EEA-424A3CCEAF94}.Release|x64.Build.0 = Release|Any CPU
+		{EDB84803-6F5A-4136-9EEA-424A3CCEAF94}.Release|x86.ActiveCfg = Release|Any CPU
+		{EDB84803-6F5A-4136-9EEA-424A3CCEAF94}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{EDB84803-6F5A-4136-9EEA-424A3CCEAF94} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {233B801B-4EA4-450C-BB09-FE8B65EBDC13}

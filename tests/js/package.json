@@ -1,0 +1,10 @@
+{
+  "name": "burglish-unit-tests",
+  "private": true,
+  "scripts": {
+    "test": "node --experimental-vm-modules --test"
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1"
+  }
+}
