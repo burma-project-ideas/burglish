@@ -103,6 +103,33 @@ public sealed class MyWordTests
     }
 
     [TestMethod]
+    public async Task AcceptedSuggestionsKeepOnlyTheLatestPendingSnapshot()
+    {
+        await using var context = new BunitContext();
+        var module = SetupModule(context);
+        var first = module.Setup<string>(call => call.Identifier == "segment" && GetRequestText(call) == "မင်္ဂလာ");
+        var latest = module.Setup<string>(call => call.Identifier == "segment" && GetRequestText(call) == Segmented);
+        var component = Render(context, "unused editor text");
+        component.Find("#myword-mode").Change("syllable");
+        component.Find("#myword-delimiter").Change("|");
+
+        var run = component.InvokeAsync(() => component.Instance.SegmentAcceptedTextAsync("မင်္ဂလာ"));
+        component.WaitForAssertion(() => Assert.HasCount(1, first.Invocations));
+        await component.InvokeAsync(() => component.Instance.SegmentAcceptedTextAsync("မင်္ဂလာ အ"));
+        await component.InvokeAsync(() => component.Instance.SegmentAcceptedTextAsync(Segmented));
+        first.SetResult("မင်္ဂ|လာ");
+        component.WaitForAssertion(() => Assert.HasCount(1, latest.Invocations));
+        Assert.IsEmpty(component.FindAll("#myword-output"));
+        var request = JsonSerializer.SerializeToElement(latest.Invocations.Single().Arguments.Single());
+        Assert.AreEqual("syllable", request.GetProperty("mode").GetString());
+        Assert.AreEqual("|", request.GetProperty("delimiter").GetString());
+        latest.SetResult("မင်္ဂ|လာ|ပါ");
+        await run;
+
+        Assert.AreEqual("မင်္ဂ|လာ|ပါ", ReadResult(component));
+    }
+
+    [TestMethod]
     public async Task WorkerFailureShowsErrorAndReenablesTheForm()
     {
         await using var context = new BunitContext();
@@ -191,6 +218,9 @@ public sealed class MyWordTests
         module.SetupVoid("dispose").SetVoidResult();
         return module;
     }
+
+    private static string? GetRequestText(JSRuntimeInvocation call) =>
+        JsonSerializer.SerializeToElement(call.Arguments.Single()).GetProperty("text").GetString();
 
     private static IRenderedComponent<MyWord> Render(BunitContext context, string text, Func<string, ValueTask>? open = null) =>
         context.Render<MyWord>(parameters => parameters

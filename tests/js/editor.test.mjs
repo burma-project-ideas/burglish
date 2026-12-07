@@ -5,7 +5,7 @@ import { loadModule } from './modules.mjs';
 
 const codes = { Enter: 13, Escape: 27, Tab: 9, ' ': 32, ArrowUp: 38, ArrowDown: 40, Backspace: 8, F2: 113, F8: 119 };
 
-async function editor(t, initialText = '') {
+async function editor(t, initialText = '', suggestionListener) {
     const dom = new JSDOM('<div id="host"><textarea id="testarea"></textarea></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
     t.after(() => dom.window.close());
     const { window } = dom;
@@ -16,7 +16,7 @@ async function editor(t, initialText = '') {
         assetPaths: { '../js/burglish-engine.js': 'BurglishBlazor/wwwroot/js/burglish-engine.js' }
     });
     document.getElementById('testarea').value = initialText;
-    app.initialize(document.getElementById('host'), document.getElementById('testarea'));
+    app.initialize(document.getElementById('host'), document.getElementById('testarea'), suggestionListener);
     const input = document.getElementById('testarea');
     input.focus();
     function nativeEdit(data, inputType) {
@@ -55,6 +55,30 @@ test('GreetingCandidatesCommitByEnterAndConvertToUnicode', async t => {
     assert.equal(unit.input.value, 'မဂၤလာ ပါ');
     assert.equal(unit.app.getUnicodeText(), 'မင်္ဂလာ ပါ');
     assert.equal(unit.menu.style.visibility, 'hidden');
+});
+
+test('EnterNotifiesMyWordWithEachAcceptedGreetingAndAllowsANewLine', async t => {
+    const calls = [];
+    const unit = await editor(t, '', { async invokeMethodAsync(method, text) { calls.push([method, text]); } });
+    unit.type('mingalar');
+    assert.deepEqual(calls, []);
+    unit.press('Enter'); unit.press(' '); unit.type('par'); unit.press('Enter');
+    assert.deepEqual(calls, [
+        ['AcceptSuggestionAsync', 'မင်္ဂလာ'],
+        ['AcceptSuggestionAsync', 'မင်္ဂလာ ပါ']
+    ]);
+    assert.equal(unit.press('Enter'), true);
+    assert.equal(unit.input.value, 'မဂၤလာ ပါ\n');
+    assert.equal(calls.length, 2);
+});
+
+test('DismissedAndTabAcceptedSuggestionsDoNotNotifyMyWord', async t => {
+    const calls = [];
+    const unit = await editor(t, '', { async invokeMethodAsync(...args) { calls.push(args); } });
+    unit.type('ka'); unit.press('Escape'); unit.press('Enter');
+    unit.type('ka'); unit.press('Tab');
+    assert.equal(unit.input.value, 'ka\nက');
+    assert.deepEqual(calls, []);
 });
 
 test('ArrowSpaceTabAndDigitPickTheDisplayedCandidate', async t => {

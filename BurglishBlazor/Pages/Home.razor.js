@@ -25,12 +25,14 @@ let converter;
 
 class BurglishConverter {
     #host;
+    #suggestionListener;
     #observer;
     #cleanups = [];
     #boundElements = new WeakSet();
 
-    constructor(host, textArea) {
+    constructor(host, textArea, suggestionListener) {
         this.#host = host;
+        this.#suggestionListener = suggestionListener;
         gZ({ id: textArea.id, N_: true, self: true, KY: false, hq: true, rows: 10, Qe: 1, hc: 0 });
         restoreDocumentKeypress();
         this.#bindCharacterBoard();
@@ -157,11 +159,17 @@ class BurglishConverter {
             return false;
         }
 
+        const beforeEnter = key === "Enter" ? target.value : null;
         const handled = Ns(event) === false;
         if ((key === "F2" && !this.#host.querySelector("#chktestareaK6").checked) || key === "F8") {
             dismissSuggestions(target);
         }
         if (handled) {
+            if (beforeEnter !== null && target.value !== beforeEnter) {
+                this.#normalizeTallAa(target);
+                this.#suggestionListener?.invokeMethodAsync("AcceptSuggestionAsync", editorTextAsUnicode(target))
+                    .catch(error => console.error("myWord could not receive the accepted suggestion.", error));
+            }
             return false;
         }
         if (key.length === 1 && !metaKey) {
@@ -354,9 +362,9 @@ class BurglishConverter {
     }
 }
 
-export function initialize(host, textArea) {
+export function initialize(host, textArea, suggestionListener) {
     converter?.dispose();
-    converter = new BurglishConverter(host, textArea);
+    converter = new BurglishConverter(host, textArea, suggestionListener);
 }
 
 export function dispose() {

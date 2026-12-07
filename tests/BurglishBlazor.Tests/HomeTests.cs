@@ -32,9 +32,10 @@ public sealed class HomeTests
         Assert.HasCount(1, home.FindAll("textarea:not([readonly])"));
         Assert.HasCount(1, home.FindAll(".editor-card #myword"));
         var initialization = initialize.Invocations.Single();
-        Assert.HasCount(2, initialization.Arguments);
+        Assert.HasCount(3, initialization.Arguments);
         Assert.IsInstanceOfType<ElementReference>(initialization.Arguments[0]);
         Assert.IsInstanceOfType<ElementReference>(initialization.Arguments[1]);
+        Assert.AreSame(home.Instance, ((DotNetObjectReference<Home>)initialization.Arguments[2]!).Value);
 
         home.Find("#myword form").Submit();
         var options = JsonSerializer.SerializeToElement(segment.Invocations.Single().Arguments.Single());

@@ -42,7 +42,7 @@
             <span><kbd>Enter</kbd> accept</span>
             <span><kbd>F8</kbd> typewriter</span>
         </div>
-        <MyWord ReadEditorText="ReadEditorTextAsync" OpenEditorText="OpenEditorTextAsync" />
+        <MyWord @ref="_myWord" ReadEditorText="ReadEditorTextAsync" OpenEditorText="OpenEditorTextAsync" />
     </section>
 
     <section class="how-it-works" aria-labelledby="how-title">
@@ -80,9 +80,14 @@
     private ElementReference _host;
     private ElementReference _textArea;
     private HomeInterop? _interop;
+    private MyWord? _myWord;
+    private DotNetObjectReference<Home>? _suggestionListener;
     private ValueTask<string> ReadEditorTextAsync() => _interop?.GetUnicodeTextAsync() ?? ValueTask.FromResult(string.Empty);
 
     private ValueTask OpenEditorTextAsync(string text) => _interop?.SetUnicodeTextAsync(text) ?? ValueTask.CompletedTask;
+
+    [JSInvokable]
+    public Task AcceptSuggestionAsync(string text) => InvokeAsync(() => _myWord?.SegmentAcceptedTextAsync(text) ?? Task.CompletedTask);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -92,14 +97,22 @@
         }
 
         _interop = new HomeInterop(JS);
-        await _interop.InitializeAsync(_host, _textArea);
+        _suggestionListener = DotNetObjectReference.Create(this);
+        await _interop.InitializeAsync(_host, _textArea, _suggestionListener);
     }
 
     async ValueTask IAsyncDisposable.DisposeAsync()
     {
-        if (_interop is not null)
+        try
         {
-            await _interop.DisposeAsync();
+            if (_interop is not null)
+            {
+                await _interop.DisposeAsync();
+            }
+        }
+        finally
+        {
+            _suggestionListener?.Dispose();
         }
     }
 }

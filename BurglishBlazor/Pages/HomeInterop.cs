@@ -18,10 +18,10 @@ internal sealed class HomeInterop(IJSRuntime js) : IAsyncDisposable
         ? ValueTask.CompletedTask
         : _module.InvokeVoidAsync("setUnicodeText", text);
 
-    public async ValueTask InitializeAsync(ElementReference host, ElementReference textArea)
+    public async ValueTask InitializeAsync(ElementReference host, ElementReference textArea, DotNetObjectReference<Home> suggestionListener)
     {
         _module = await js.InvokeAsync<IJSObjectReference>("import", ModulePath);
-        await _module.InvokeVoidAsync(InitializeMethod, host, textArea);
+        await _module.InvokeVoidAsync(InitializeMethod, host, textArea, suggestionListener);
     }
 
     public async ValueTask DisposeAsync()
