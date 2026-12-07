@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,15 +26,13 @@ function run(command, args, options = {}) {
   }
 }
 
-function hasPinnedSdk() {
-  const result = spawnSync("dotnet", ["--list-sdks"], {
+function canResolveSdk(command) {
+  const result = spawnSync(command, ["--version"], {
     cwd: repositoryRoot,
-    encoding: "utf8",
+    stdio: "ignore",
   });
 
-  return result.status === 0 && result.stdout
-    .split(/\r?\n/)
-    .some((line) => line.startsWith(`${sdkVersion} `));
+  return result.status === 0;
 }
 
 async function installSdk() {
@@ -66,8 +64,8 @@ async function installSdk() {
 
 let dotnetCommand = "dotnet";
 
-if (!hasPinnedSdk()) {
-  if (!existsSync(localDotnet)) {
+if (!canResolveSdk(dotnetCommand)) {
+  if (!canResolveSdk(localDotnet)) {
     await installSdk();
   }
 
