@@ -14,6 +14,7 @@ import {
     NB,
     Qp,
     N2,
+    dismissSuggestions,
     restoreDocumentKeypress
 } from "../js/burglish-engine.js";
 
@@ -80,32 +81,29 @@ class BurglishConverter {
         this.#listen(textArea, "input", () => this.#normalizeTallAa(textArea));
         this.#listen(textArea, "keyup", () => this.#normalizeTallAa(textArea));
         this.#listen(textArea, "keydown", event => {
-            if (this.#selectNumericSuggestionWithShift(event)) {
+            if (this.#handleKey(event) === false) {
                 event.preventDefault();
-                return;
-            }
-
-            if (Ns(event) === false) {
-                event.preventDefault();
-                return;
-            }
-
-            if (event.key.length === 1 && !event.metaKey) {
-                const charCode = event.key.charCodeAt(0);
-                const legacyEvent = {
-                    target: textArea,
-                    keyCode: charCode,
-                    charCode,
-                    ctrlKey: event.ctrlKey,
-                    altKey: event.altKey,
-                    shiftKey: event.shiftKey
-                };
-
-                if (NL(legacyEvent) === false) {
-                    event.preventDefault();
-                }
             }
         });
+    }
+
+    #handleKey(event) {
+        const { target, key, ctrlKey, altKey, shiftKey, metaKey } = event;
+        if (this.#selectNumericSuggestionWithShift(event)) {
+            return false;
+        }
+
+        const handled = Ns(event) === false;
+        if ((key === "F2" && !this.#host.querySelector("#chktestareaK6").checked) || key === "F8") {
+            dismissSuggestions(target);
+        }
+        if (handled) {
+            return false;
+        }
+        if (key.length === 1 && !metaKey) {
+            const charCode = key.charCodeAt(0);
+            return NL({ target, keyCode: charCode, charCode, ctrlKey, altKey, shiftKey });
+        }
     }
 
     #numericSuggestions() {
@@ -174,7 +172,12 @@ class BurglishConverter {
         checkbox.removeAttribute("onclick");
         const key = checkbox.id.replace(/^chktestarea/, "");
         const callback = key === "NW" ? "NM" : "undefined";
-        this.#listen(checkbox, "click", () => gD(checkbox, "testarea", key, callback));
+        this.#listen(checkbox, "click", () => {
+            gD(checkbox, "testarea", key, callback);
+            if (checkbox.type === "radio") {
+                dismissSuggestions(this.#host.querySelector("textarea[burglish]"));
+            }
+        });
     }
 
     #bindSelect(select) {

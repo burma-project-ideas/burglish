@@ -13,3 +13,13 @@ export { gZ, gD, hV, gL, ND, Os, Ns, QF, NE, Ki, onFocus, NL, NB, Qp, N2 };
 export function restoreDocumentKeypress() { document.onkeypress = gI; }
 
 wI.unshift(["mingalar", "မဂၤလာ"], ["par", "ပါ"]);
+
+export function dismissSuggestions(textArea) {
+    const state = OD[textArea.id];
+    state.KV = "";
+    state.Km = 0;
+    state.hC = -1;
+    state.hE = 0;
+    state.w6 = [];
+    Kx(textArea.id + "drop");
+}
