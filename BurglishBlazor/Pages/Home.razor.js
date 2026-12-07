@@ -125,7 +125,7 @@ class BurglishConverter {
         }
 
         const index = Number.parseInt(digitMatch[1], 10);
-        if (!this.#numericSuggestions()[index]) {
+        if (!hasSuggestions(event.target) || !this.#numericSuggestions()[index]) {
             return false;
         }
 
