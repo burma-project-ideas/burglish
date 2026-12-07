@@ -14,6 +14,10 @@ export function restoreDocumentKeypress() { document.onkeypress = gI; }
 
 wI.unshift(["mingalar", "မဂၤလာ"], ["par", "ပါ"]);
 
+export function hasSuggestions(textArea) {
+    return OD[textArea.id].Km > 0 && $(textArea.id + "drop").style.visibility === "visible";
+}
+
 export function dismissSuggestions(textArea) {
     const state = OD[textArea.id];
     state.KV = "";

@@ -15,6 +15,7 @@ import {
     Qp,
     N2,
     dismissSuggestions,
+    hasSuggestions,
     restoreDocumentKeypress
 } from "../js/burglish-engine.js";
 
@@ -89,6 +90,10 @@ class BurglishConverter {
 
     #handleKey(event) {
         const { target, key, ctrlKey, altKey, shiftKey, metaKey } = event;
+        if ((key === "Tab" && shiftKey) || ((key === "Tab" || key === "Enter") && !hasSuggestions(target))) {
+            dismissSuggestions(target);
+            return;
+        }
         if (this.#selectNumericSuggestionWithShift(event)) {
             return false;
         }
